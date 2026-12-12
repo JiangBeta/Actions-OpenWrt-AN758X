@@ -230,7 +230,6 @@ fi
 # 来源: jzhou404gmail/openwrt_XG-140G-MF
 # 内核: Linux 6.18 (Actions-OpenWrt-AN758X 的 airoha 目标已默认 6.18)
 # ================================================================
-
 PATCH_DIR="target/linux/airoha/patches-6.18"
 mkdir -p "$PATCH_DIR"
 
@@ -246,19 +245,27 @@ do
   fi
 done
 
-# 生成 927 补丁（精简上下文仅匹配 RX_DSCP_NUM 宏内部，避免行号/周边宏定义偏移冲突）
-cat << 'EOF' > "$PATCH_DIR/927-net-airoha-grow-rx-ring4-to-128-descriptors.patch"
---- a/drivers/net/ethernet/airoha/airoha_eth.h
-+++ b/drivers/net/ethernet/airoha/airoha_eth.h
-@@ -42,7 +42,8 @@
- #define RX_DSCP_NUM(_n) \
- 	((_n) == 2 ? 128 : \
-+	 (_n) == 4 ? 128 : \
- 	 (_n) == 11 ? 128 : \
- 	 (_n) == 15 ? 128 : \
--	 (_n) == 0 ? 1024 : 16)
-+	 (_n) == 0 ? 1024 : 32)
-EOF
+# 检查 ponwrt 原有补丁是否已修改过 RX_DSCP_NUM
+echo "检查现有 RX_DSCP_NUM 补丁:"
+grep -rn "RX_DSCP_NUM" "$PATCH_DIR/" || true
+
+# 用 python3 写入带真实 \t 制表符的 927 补丁，避免网页复制丢失 Tab 导致 patch 失败
+python3 - << 'PY'
+patch_content = (
+    "--- a/drivers/net/ethernet/airoha/airoha_eth.h\n"
+    "+++ b/drivers/net/ethernet/airoha/airoha_eth.h\n"
+    "@@ -42,7 +42,8 @@\n"
+    " #define RX_DSCP_NUM(_n) \\\n"
+    " \t((_n) == 2 ? 128 : \\\n"
+    "+\t (_n) == 4 ? 128 : \\\n"
+    " \t (_n) == 11 ? 128 : \\\n"
+    " \t (_n) == 15 ? 128 : \\\n"
+    "-\t (_n) == 0 ? 1024 : 16)\n"
+    "+\t (_n) == 0 ? 1024 : 32)\n"
+)
+with open("target/linux/airoha/patches-6.18/927-net-airoha-grow-rx-ring4-to-128-descriptors.patch", "w", newline="\n") as f:
+    f.write(patch_content)
+PY
 
 echo "✅ XG-140G-MF 补丁已就位 ($PATCH_DIR)"
 
