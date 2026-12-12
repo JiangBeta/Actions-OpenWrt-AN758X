@@ -243,10 +243,16 @@ PATCHES=(
 for patch in "${PATCHES[@]}"; do
   if [ ! -f "$PATCH_DIR/$patch" ]; then
     echo "下载补丁: $patch"
-    wget -q -P "$PATCH_DIR" "$PATCH_BASE/$patch" || {
-      echo "::error::补丁下载失败: $patch"
+    # wget -q -P "$PATCH_DIR" "$PATCH_BASE/$patch" || {
+    #   echo "::error::补丁下载失败: $patch"
+    #   exit 1
+    # }
+    wget -q -T 15 -t 3 -O "$PATCH_DIR/$patch" "$PATCH_BASE/$patch"
+    if [ ! -s "$PATCH_DIR/$patch" ]; then
+      echo "::error::补丁下载失败或文件为空: $patch"
+      rm -f "$PATCH_DIR/$patch"
       exit 1
-    }
+    fi
   else
     echo "补丁已存在，跳过: $patch"
   fi
