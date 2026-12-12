@@ -226,22 +226,32 @@ if [ -f "$OSREL_TPL" ]; then
 fi
 
 # ================================================================
-# [依赖补充] 安装 zig 编译器以支持 package/custom/honk 构建
+# [依赖补充] 安装 Zig 0.14.1 以支持 package/custom/honk 构建
 # ================================================================
-if ! command -v zig >/dev/null 2>&1; then
-  echo "正在下载安装 zig 编译环境..."
-  ZIG_VER="0.13.0"
-  wget -q -T 30 -t 3 -O /tmp/zig.tar.xz "https://ziglang.org/download/${ZIG_VER}/zig-linux-x86_64-${ZIG_VER}.tar.xz"
-  if [ ! -s /tmp/zig.tar.xz ]; then
-    echo "::error::zig 下载失败"
-    exit 1
-  fi
-  sudo mkdir -p /opt/zig
-  sudo tar -xf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
-  sudo ln -sf /opt/zig/zig /usr/local/bin/zig
-  rm -f /tmp/zig.tar.xz
-  echo "✅ zig 安装完成: $(zig version)"
+ZIG_VER="0.14.1"
+ZIG_URL="https://ziglang.org/download/${ZIG_VER}/zig-linux-x86_64-${ZIG_VER}.tar.xz"
+echo "正在下载 Zig ${ZIG_VER}: ${ZIG_URL}"
+wget -q -T 30 -t 3 -O /tmp/zig.tar.xz "$ZIG_URL"
+if [ ! -s /tmp/zig.tar.xz ]; then
+  echo "::error::Zig ${ZIG_VER} 下载失败"
+  exit 1
 fi
+
+SUDO=""
+if command -v sudo >/dev/null 2>&1; then
+  SUDO="sudo"
+fi
+
+$SUDO mkdir -p /opt/zig
+$SUDO rm -rf /opt/zig/*
+$SUDO tar -xf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
+$SUDO chmod +x /opt/zig/zig
+$SUDO ln -sf /opt/zig/zig /usr/local/bin/zig
+rm -f /tmp/zig.tar.xz
+
+export PATH="/usr/local/bin:/opt/zig:$PATH"
+echo "✅ Zig 就绪: $(zig version)"
+
 
 # ================================================================
 # [XG-140G-MF] RX Ring Stall 修复补丁（925/926）
