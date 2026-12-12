@@ -230,33 +230,35 @@ fi
 # 来源: jzhou404gmail/openwrt_XG-140G-MF
 # 内核: Linux 6.18 (Actions-OpenWrt-AN758X 的 airoha 目标已默认 6.18)
 # ================================================================
+
 PATCH_DIR="target/linux/airoha/patches-6.18"
 mkdir -p "$PATCH_DIR"
 
 PATCH_BASE="https://raw.githubusercontent.com/jzhou404gmail/openwrt_XG-140G-MF/main/target/linux/airoha/patches-6.18"
-PATCHES=(
-  "925-net-airoha-handle-rx-no-cpu-dscp-irq.patch"
+for patch in \
+  "925-net-airoha-handle-rx-no-cpu-dscp-irq.patch" \
   "926-net-airoha-recover-rx-ring-hw-stall.patch"
-  "927-net-airoha-grow-rx-ring4-to-128-descriptors.patch"
-)
-
-for patch in "${PATCHES[@]}"; do
-  if [ ! -f "$PATCH_DIR/$patch" ]; then
-    echo "下载补丁: $patch"
-    # wget -q -P "$PATCH_DIR" "$PATCH_BASE/$patch" || {
-    #   echo "::error::补丁下载失败: $patch"
-    #   exit 1
-    # }
-    wget -q -T 15 -t 3 -O "$PATCH_DIR/$patch" "$PATCH_BASE/$patch"
-    if [ ! -s "$PATCH_DIR/$patch" ]; then
-      echo "::error::补丁下载失败或文件为空: $patch"
-      rm -f "$PATCH_DIR/$patch"
-      exit 1
-    fi
-  else
-    echo "补丁已存在，跳过: $patch"
+do
+  wget -q -T 15 -t 3 -O "$PATCH_DIR/$patch" "$PATCH_BASE/$patch"
+  if [ ! -s "$PATCH_DIR/$patch" ]; then
+    echo "::error::补丁下载失败或为空: $patch"
+    exit 1
   fi
 done
+
+# 生成 927 补丁（精简上下文仅匹配 RX_DSCP_NUM 宏内部，避免行号/周边宏定义偏移冲突）
+cat << 'EOF' > "$PATCH_DIR/927-net-airoha-grow-rx-ring4-to-128-descriptors.patch"
+--- a/drivers/net/ethernet/airoha/airoha_eth.h
++++ b/drivers/net/ethernet/airoha/airoha_eth.h
+@@ -42,7 +42,8 @@
+ #define RX_DSCP_NUM(_n) \
+ 	((_n) == 2 ? 128 : \
++	 (_n) == 4 ? 128 : \
+ 	 (_n) == 11 ? 128 : \
+ 	 (_n) == 15 ? 128 : \
+-	 (_n) == 0 ? 1024 : 16)
++	 (_n) == 0 ? 1024 : 32)
+EOF
 
 echo "✅ XG-140G-MF 补丁已就位 ($PATCH_DIR)"
 
