@@ -11,6 +11,8 @@
 #   原有:  zoneinfo-asia / 固件版本后缀 / 自定义包开关
 #
 # ================================================================
+#
+
 set -euo pipefail
 
 # ---- 可调参数（均有默认值，可用环境变量覆盖，不必改代码）----
@@ -222,6 +224,36 @@ if [ -f "$OSREL_TPL" ]; then
   perl -i -pe 's/^OPENWRT_RELEASE=.*/$ENV{OSREL_LINE}/' "$OSREL_TPL"
   echo "✅ os-release 同步 -> $OSREL_LINE"
 fi
+
+# ================================================================
+# [XG-140G-MF] RX Ring Stall 修复补丁（925/926/927）
+# 来源: jzhou404gmail/openwrt_XG-140G-MF
+# 内核: Linux 6.18 (Actions-OpenWrt-AN758X 的 airoha 目标已默认 6.18)
+# ================================================================
+PATCH_DIR="target/linux/airoha/patches-6.18"
+mkdir -p "$PATCH_DIR"
+
+PATCH_BASE="https://raw.githubusercontent.com/jzhou404gmail/openwrt_XG-140G-MF/main/target/linux/airoha/patches-6.18"
+PATCHES=(
+  "925-net-airoha-handle-rx-no-cpu-dscp-irq.patch"
+  "926-net-airoha-recover-rx-ring-hw-stall.patch"
+  "927-net-airoha-grow-rx-ring4-to-128-descriptors.patch"
+)
+
+for patch in "${PATCHES[@]}"; do
+  if [ ! -f "$PATCH_DIR/$patch" ]; then
+    echo "下载补丁: $patch"
+    wget -q -P "$PATCH_DIR" "$PATCH_BASE/$patch" || {
+      echo "::error::补丁下载失败: $patch"
+      exit 1
+    }
+  else
+    echo "补丁已存在，跳过: $patch"
+  fi
+done
+
+echo "✅ XG-140G-MF 补丁已就位 ($PATCH_DIR)"
+
 
 # ================================================================
 # 自定义包开关 —— defconfig 前最后一手
