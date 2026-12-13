@@ -229,7 +229,7 @@ fi
 # [依赖补充] 安装 Zig 0.14.1 以支持 package/custom/honk 构建
 # ================================================================
 ZIG_VER="0.14.1"
-ZIG_URL="https://ziglang.org/download/${ZIG_VER}/zig-linux-x86_64-${ZIG_VER}.tar.xz"
+ZIG_URL="https://ziglang.org/builds/zig-aarch64-linux-0.18.0-dev.1708+99ab0934a.tar.xz"
 echo "正在下载 Zig ${ZIG_VER}: ${ZIG_URL}"
 wget -q -T 30 -t 3 -O /tmp/zig.tar.xz "$ZIG_URL"
 if [ ! -s /tmp/zig.tar.xz ]; then
